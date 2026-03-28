@@ -5,16 +5,19 @@ DB_HOST="${PGHOST:-db}"
 DB_PORT="${PGPORT:-5432}"
 DB_USER="${POSTGRES_USER:-postgres}"
 DB_PASS="${POSTGRES_PASSWORD:-}"
-DB_NAME="dvdrental"
+DB_NAME="${BOOTSTRAP_DB_NAME:-${POSTGRES_DB:-}}"
+
+if [ -z "$DB_NAME" ]; then
+  echo "BOOTSTRAP_DB_NAME (or POSTGRES_DB) must be set."
+  exit 1
+fi
 
 WORKSPACE_DIR="${WORKSPACE_DIR:-$(pwd)}"
 ZIP_CANDIDATES=(
-  "$WORKSPACE_DIR/data/dvdrental.zip"
-  "$WORKSPACE_DIR/docs/data/dvdrental.zip"
+  "$WORKSPACE_DIR/data/${DB_NAME}.zip"
 )
 TAR_CANDIDATES=(
-  "$WORKSPACE_DIR/data/dvdrental.tar"
-  "$WORKSPACE_DIR/docs/data/dvdrental.tar"
+  "$WORKSPACE_DIR/data/${DB_NAME}.tar"
 )
 
 export PGPASSWORD="$DB_PASS"
@@ -50,22 +53,35 @@ if ! psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres -tAc "SELECT 1 F
   createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME"
 fi
 
+db_has_user_tables() {
+  psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "
+    SELECT EXISTS (
+      SELECT 1
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relkind IN ('r', 'p')
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+        AND n.nspname NOT LIKE 'pg_temp_%'
+    )
+  "
+}
+
 zip_path="$(find_existing_file "${ZIP_CANDIDATES[@]}" || true)"
 tar_path="$(find_existing_file "${TAR_CANDIDATES[@]}" || true)"
 
 if [ -z "$tar_path" ] && [ -n "$zip_path" ]; then
-  echo "Extracting dvdrental tar from zip: $zip_path"
+  echo "Extracting ${DB_NAME} tar from zip: $zip_path"
   unzip -o "$zip_path" -d "$(dirname "$zip_path")"
   tar_path="$(find_existing_file "${TAR_CANDIDATES[@]}" || true)"
 fi
 
 if [ -z "$tar_path" ]; then
-  echo "No dvdrental tar archive found. Skipping restore."
+  echo "No ${DB_NAME} tar archive found. Skipping restore."
   exit 0
 fi
 
-if psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT to_regclass('public.film') IS NOT NULL" | grep -q t; then
-  echo "dvdrental appears to be already restored. Skipping restore."
+if db_has_user_tables | grep -q t; then
+  echo "Database '$DB_NAME' already contains user tables. Skipping restore."
   exit 0
 fi
 
@@ -81,7 +97,7 @@ if [ ! -f "$tmp_dir/toc.dat" ]; then
   exit 1
 fi
 
-echo "Restoring dvdrental database with pg_restore..."
+echo "Restoring ${DB_NAME} database with pg_restore..."
 if ! pg_restore \
   --host "$DB_HOST" \
   --port "$DB_PORT" \
@@ -119,4 +135,4 @@ if ! pg_restore \
     -f "$fallback_sql"
 fi
 
-echo "dvdrental restore completed."
+echo "${DB_NAME} restore completed."
