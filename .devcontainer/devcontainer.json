@@ -6,17 +6,18 @@
 	"service": "app",
 	"runServices": ["app", "db", "pgadmin"],
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
-	"forwardPorts": [5050, 5432],
+	"forwardPorts": ["pgadmin:5050", "db:5432"],
 	"postCreateCommand": "bash .devcontainer/scripts/bootstrap-dvdrental.sh",
 	"portsAttributes": {
-		"5050": {
+		"pgadmin:5050": {
 			"label": "pgAdmin",
+			"requireLocalPort": true,
 			"onAutoForward": "openBrowser"
 		},
-		"5432": {
+		"db:5432": {
 			"label": "PostgreSQL"
-		}
-	},
+		},
+	}
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},

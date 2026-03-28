@@ -70,10 +70,9 @@ if psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT to_
 fi
 
 tmp_dir="$(mktemp -d)"
-clean_tar="/tmp/dvdrental.clean.tar"
-trap 'rm -rf "$tmp_dir" "$clean_tar"' EXIT
+trap 'rm -rf "$tmp_dir"' EXIT
 
-echo "Normalizing archive for pg_restore: $tar_path"
+echo "Validating archive structure: $tar_path"
 tar -xf "$tar_path" -C "$tmp_dir"
 find "$tmp_dir" -name '._*' -delete
 
@@ -82,19 +81,42 @@ if [ ! -f "$tmp_dir/toc.dat" ]; then
   exit 1
 fi
 
-(
-  cd "$tmp_dir"
-  tar --format=ustar -cf "$clean_tar" .
-)
-
-echo "Restoring dvdrental database..."
-pg_restore \
+echo "Restoring dvdrental database with pg_restore..."
+if ! pg_restore \
   --host "$DB_HOST" \
   --port "$DB_PORT" \
   --username "$DB_USER" \
   --no-password \
   --dbname "$DB_NAME" \
   --verbose \
-  "$clean_tar"
+  "$tar_path"; then
+  echo "pg_restore failed; attempting SQL fallback restore from archive."
+
+  if [ ! -f "$tmp_dir/restore.sql" ]; then
+    echo "Fallback unavailable: restore.sql not found in archive."
+    exit 1
+  fi
+
+  fallback_sql="$tmp_dir/restore.fallback.sql"
+  sed \
+    -e '/^DROP DATABASE /d' \
+    -e '/^CREATE DATABASE /d' \
+    -e '/^ALTER DATABASE /d' \
+    -e '/^\\connect /d' \
+    -e "s#\$\$PATH\$\$#$tmp_dir#g" \
+    "$tmp_dir/restore.sql" > "$fallback_sql"
+
+  echo "Recreating database for clean SQL restore..."
+  dropdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" --if-exists "$DB_NAME"
+  createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME"
+
+  psql \
+    -h "$DB_HOST" \
+    -p "$DB_PORT" \
+    -U "$DB_USER" \
+    -d "$DB_NAME" \
+    -v ON_ERROR_STOP=1 \
+    -f "$fallback_sql"
+fi
 
 echo "dvdrental restore completed."
