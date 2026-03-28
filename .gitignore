@@ -1,0 +1,54 @@
+# Keep local docs artifacts out of git
+docs/commands/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node.js artifacts
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build and runtime output
+dist/
+build/
+coverage/
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+.devcontainer/.env
+.devcontainer/.env.*
+!.devcontainer/.env.example
+!.devcontainer/.env.template
+
+# PostgreSQL local data and exports
+pgdata/
+postgres-data/
+db-data/
+data/dvdrental.tar
+backups/
+dumps/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+
+# Certificates and private keys
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx

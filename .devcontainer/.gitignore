@@ -1,0 +1,10 @@
+# Devcontainer-local environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Devcontainer-local overrides
+docker-compose.override.yml
+docker-compose.*.local.yml
+devcontainer.local.json
