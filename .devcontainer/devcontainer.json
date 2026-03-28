@@ -8,6 +8,13 @@
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"forwardPorts": ["pgadmin:5050", "db:5432"],
 	"postCreateCommand": "bash .devcontainer/scripts/bootstrap-dvdrental.sh",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-ossdata.vscode-pgsql"
+			]
+		}
+	},
 	"portsAttributes": {
 		"pgadmin:5050": {
 			"label": "pgAdmin",
@@ -16,7 +23,7 @@
 		},
 		"db:5432": {
 			"label": "PostgreSQL"
-		},
+		}
 	}
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
@@ -29,8 +36,7 @@
 	// Use 'postCreateCommand' to run commands after the container is created.
 	// "postCreateCommand": "yarn install",
 
-	// Configure tool-specific properties.
-	// "customizations": {},
+	// Configure tool-specific properties with "customizations".
 
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
 	// "remoteUser": "root"
