@@ -7,7 +7,7 @@
 	"runServices": ["app", "db", "pgadmin"],
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"forwardPorts": ["pgadmin:5050", "db:5432"],
-	"postCreateCommand": "bash .devcontainer/scripts/bootstrap-dvdrental.sh",
+	"postCreateCommand": "bash .devcontainer/scripts/bootstrap-db.sh",
 	"customizations": {
 		"vscode": {
 			"extensions": [

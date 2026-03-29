@@ -22,6 +22,22 @@ TAR_CANDIDATES=(
 
 export PGPASSWORD="$DB_PASS"
 
+tmp_dir=""
+delete_tar_on_exit=false
+
+cleanup_on_exit() {
+  if [ -n "$tmp_dir" ] && [ -d "$tmp_dir" ]; then
+    rm -rf "$tmp_dir"
+  fi
+
+  if [ "$delete_tar_on_exit" = true ] && [ -n "${tar_path:-}" ] && [ -f "$tar_path" ]; then
+    echo "Deleting archive: $tar_path"
+    rm -f "$tar_path"
+  fi
+}
+
+trap cleanup_on_exit EXIT
+
 wait_for_db() {
   local retries=60
   local i=1
@@ -82,11 +98,12 @@ fi
 
 if db_has_user_tables | grep -q t; then
   echo "Database '$DB_NAME' already contains user tables. Skipping restore."
+  echo "Verified restored content is present in '$DB_NAME'."
+  delete_tar_on_exit=true
   exit 0
 fi
 
 tmp_dir="$(mktemp -d)"
-trap 'rm -rf "$tmp_dir"' EXIT
 
 echo "Validating archive structure: $tar_path"
 tar -xf "$tar_path" -C "$tmp_dir"
@@ -135,4 +152,12 @@ if ! pg_restore \
     -f "$fallback_sql"
 fi
 
-echo "${DB_NAME} restore completed."
+echo "Verifying restored content in '$DB_NAME'..."
+if db_has_user_tables | grep -q t; then
+  echo "Restore verification succeeded: user tables are present in '$DB_NAME'."
+  delete_tar_on_exit=true
+  echo "${DB_NAME} restore completed."
+else
+  echo "Restore verification failed: no user tables found in '$DB_NAME'. Keeping archive: $tar_path"
+  exit 1
+fi
