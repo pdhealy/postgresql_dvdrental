@@ -1,5 +1,6 @@
 # Keep local docs artifacts out of git
 docs/commands/
+docs/public/
 
 # OS and editor files
 .DS_Store
