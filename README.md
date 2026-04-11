@@ -25,7 +25,7 @@ cd postgresql_dvdrental
 1. Open `http://localhost:5050`.
 2. Use credentials from `.devcontainer/.env` (defaults shown in `.devcontainer/.env.example`):
 	- **Email**: `pgadmin@localhost.localdomain`
-	- **Password**: value of `PGADMIN_DEFAULT_PASSWORD` from `.devcontainer/.env.example`
+	- **Password**: `pgadmin`
 
 If `localhost:5050` does not load, run this on your host to confirm a pgAdmin container is running:
 
