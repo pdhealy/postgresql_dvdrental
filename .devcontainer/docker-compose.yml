@@ -37,8 +37,13 @@ services:
     # (Adding the "ports" property to this file will not forward from a Codespace.)
 
   db:
-    image: postgres:15-alpine
+    image: postgres:15.6-alpine
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: '1G'
     env_file:
       - .env
     networks:
@@ -62,6 +67,11 @@ services:
   pgadmin:
     image: dpage/pgadmin4:8.4
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: '512M'
     env_file:
       - .env
     environment:

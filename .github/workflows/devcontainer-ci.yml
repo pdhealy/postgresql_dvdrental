@@ -1,0 +1,24 @@
+name: Devcontainer CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+jobs:
+  test-devcontainer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env
+        run: |
+          cp .env.example .devcontainer/.env
+          echo "POSTGRES_PASSWORD=postgres" >> .devcontainer/.env
+
+      - name: Build and run dev container
+        uses: devcontainers/ci@v0.3
+        with:
+          runCmd: |
+            sqlfluff lint src/test.sql --dialect postgres
+            psql -h db -U postgres -d dvdrental -c "SELECT count(*) FROM actor;"

@@ -4,7 +4,7 @@ set -euo pipefail
 DB_HOST="${PGHOST:-db}"
 DB_PORT="${PGPORT:-5432}"
 DB_USER="${POSTGRES_USER:-postgres}"
-DB_PASS="${POSTGRES_PASSWORD:-}"
+DB_PASS="${POSTGRES_PASSWORD:-${PGPASSWORD:-}}"
 DB_NAME="${BOOTSTRAP_DB_NAME:-${POSTGRES_DB:-}}"
 
 if [ -z "$DB_NAME" ]; then
@@ -62,6 +62,14 @@ find_existing_file() {
   return 1
 }
 
+# Explicit dependencies check
+for cmd in unzip tar pg_restore psql sha256sum awk sed grep; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Error: $cmd is not installed."
+    exit 1
+  fi
+done
+
 wait_for_db
 
 echo "Ensuring database '$DB_NAME' exists..."
@@ -82,12 +90,21 @@ db_has_user_tables() {
   "
 }
 
+if db_has_user_tables | grep -q t; then
+  echo "Database '$DB_NAME' already contains user tables. Skipping extraction and restore."
+  exit 0
+fi
+
 zip_path="$(find_existing_file "${ZIP_CANDIDATES[@]}" || true)"
 tar_path="$(find_existing_file "${TAR_CANDIDATES[@]}" || true)"
 
-EXPECTED_ZIP_SHA256="${EXPECTED_ZIP_SHA256:-832f1ff0daa38ed4a842d8fd78e5dd05e5a6c363d4115914f95bb3cc4ddd0e97}"
-
 if [ -n "$zip_path" ]; then
+  if [ -f "${zip_path}.sha256" ]; then
+    EXPECTED_ZIP_SHA256="$(awk '{print $1}' "${zip_path}.sha256")"
+  else
+    EXPECTED_ZIP_SHA256="${EXPECTED_ZIP_SHA256:-832f1ff0daa38ed4a842d8fd78e5dd05e5a6c363d4115914f95bb3cc4ddd0e97}"
+  fi
+
   echo "Validating checksum for $zip_path..."
   actual_sha256=$(sha256sum "$zip_path" | awk '{print $1}')
   if [ "$actual_sha256" != "$EXPECTED_ZIP_SHA256" ]; then
@@ -107,13 +124,6 @@ fi
 
 if [ -z "$tar_path" ]; then
   echo "No ${DB_NAME} tar archive found. Skipping restore."
-  exit 0
-fi
-
-if db_has_user_tables | grep -q t; then
-  echo "Database '$DB_NAME' already contains user tables. Skipping restore."
-  echo "Verified restored content is present in '$DB_NAME'."
-  delete_tar_on_exit=true
   exit 0
 fi
 
