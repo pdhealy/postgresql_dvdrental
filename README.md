@@ -13,9 +13,10 @@ git clone <your-repo-url>
 cd postgresql_dvdrental
 ```
 
-2. Open the folder in VS Code.
-3. Run **Dev Containers: Reopen in Container**.
-4. Wait for the post-create bootstrap to finish restoring `dvdrental`.
+2. Create a `.env` file from the example: `cp .devcontainer/.env.example .devcontainer/.env`
+3. Open the folder in VS Code.
+4. Run **Dev Containers: Reopen in Container**.
+5. Wait for the post-create bootstrap to finish restoring `dvdrental`.
 
 ## pgAdmin Access and Database Connection
 

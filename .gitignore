@@ -7,6 +7,7 @@ docs/public/
 Thumbs.db
 .vscode/
 .idea/
+**/._*
 
 # Node.js artifacts
 node_modules/
@@ -28,6 +29,8 @@ temp/
 # Local environment files and secrets
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
 !.env.template
 .devcontainer/.env
@@ -39,7 +42,7 @@ temp/
 pgdata/
 postgres-data/
 db-data/
-data/dvdrental.tar
+data/*.tar
 backups/
 dumps/
 *.dump
