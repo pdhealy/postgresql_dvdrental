@@ -1,8 +1,8 @@
-FROM postgres:15
+FROM debian:bookworm-slim
 
 RUN apt-get update \
 	&& export DEBIAN_FRONTEND=noninteractive \
-	&& apt-get -y install --no-install-recommends unzip ca-certificates git \
+	&& apt-get -y install --no-install-recommends postgresql-client unzip ca-certificates git \
 	&& rm -rf /var/lib/apt/lists/*
 
 # [Optional] Uncomment if you want to install an additional version of node using nvm

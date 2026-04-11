@@ -85,7 +85,7 @@ db_has_user_tables() {
 zip_path="$(find_existing_file "${ZIP_CANDIDATES[@]}" || true)"
 tar_path="$(find_existing_file "${TAR_CANDIDATES[@]}" || true)"
 
-EXPECTED_ZIP_SHA256="832f1ff0daa38ed4a842d8fd78e5dd05e5a6c363d4115914f95bb3cc4ddd0e97"
+EXPECTED_ZIP_SHA256="${EXPECTED_ZIP_SHA256:-832f1ff0daa38ed4a842d8fd78e5dd05e5a6c363d4115914f95bb3cc4ddd0e97}"
 
 if [ -n "$zip_path" ]; then
   echo "Validating checksum for $zip_path..."
